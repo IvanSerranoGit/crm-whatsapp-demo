@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo CRM por WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: a la izquierda el telefono (chat con el bot), a la derecha el CRM que se actualiza en vivo. */
+:root{--bg:#F2F5F4;--surface:#FFFFFF;--ink:#17262A;--muted:#5E6E72;--line:#D7DFDD;--accent:#0F5C4D;--accent-soft:#DDECE7;--amber:#B26A12;--amber-soft:#F6E9D3;--chat:#E7EEEC;--mine:#CFE6DD;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1719;--surface:#172225;--ink:#E6EEEC;--muted:#93A3A6;--line:#2A393D;--accent:#5CC2A8;--accent-soft:#17352F;--amber:#E0A04A;--amber-soft:#3A2C14;--chat:#121C1F;--mine:#1E4239}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1719;--surface:#172225;--ink:#E6EEEC;--muted:#93A3A6;--line:#2A393D;--accent:#5CC2A8;--accent-soft:#17352F;--amber:#E0A04A;--amber-soft:#3A2C14;--chat:#121C1F;--mine:#1E4239}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding:24px clamp(16px,4vw,40px) 16px;max-width:1320px;margin:0 auto}
+.top h1{font-size:clamp(24px,3.4vw,34px);font-weight:700;letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--amber-soft);color:var(--amber)}
+.reset{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:500}
+</style>
+<header class="top">
+  <div>
+    <span class="tag">Demo interactiva · datos de ejemplo · no es el diseño final</span>
+    <h1>CRM por WhatsApp</h1>
+    <p>El vendedor le escribe al bot como le escribiría a un compañero. El bot confirma lo que entendió y el CRM se actualiza solo. Toca los mensajes sugeridos para verlo.</p>
+  </div>
+  <button class="reset" id="reset" type="button">Reiniciar demo</button>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:24px;align-items:start;padding:8px clamp(16px,4vw,40px) 40px;max-width:1320px;margin:0 auto}
+@media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:10px;box-shadow:0 12px 30px rgba(15,40,35,.10)}
+.phead{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--surface);display:grid;place-items:center;font:700 15px var(--display)}
+.phead b{display:block;line-height:1.2}.phead small{color:var(--muted)}
+.chat{height:420px;overflow-y:auto;background:var(--chat);padding:14px 12px;display:flex;flex-direction:column;gap:8px;border-radius:0 0 4px 4px}
+.msg{max-width:86%;padding:8px 11px;border-radius:12px;background:var(--surface);font-size:14px;line-height:1.4;animation:pop .25s ease}
+.msg.me{align-self:flex-end;background:var(--mine);border-bottom-right-radius:3px}
+.msg.bot{align-self:flex-start;border-bottom-left-radius:3px}
+.msg dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}.msg dt{color:var(--muted)}.msg dd{margin:0;font-weight:500}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:5px 10px;font-weight:600;font-size:13px}
+.acts button.ok{background:var(--accent);color:var(--surface)}
+.acts button:disabled{opacity:.45;cursor:default}
+.sugg{padding:12px 6px 4px}.sugg span{display:block;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.chip{display:block;width:100%;text-align:left;border:1px dashed var(--accent);background:var(--accent-soft);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:14px;line-height:1.35}
+.chip.alt{border-color:var(--line);background:transparent;color:var(--muted)}
+@keyframes pop{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+</style>
+<main class="stage">
+  <section class="phone" aria-label="Chat con el bot">
+    <div class="phead"><div class="avatar">C</div><div><b>Asistente CRM</b><small>Número del negocio · bot</small></div></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="sugg"><span>Mensaje sugerido del vendedor</span><div id="chips"></div></div>
+  </section>
+
+<style>
+.crm{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.chead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chead h2{font-size:18px}.chead small{color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);padding:12px 18px}.kpi small{color:var(--muted);display:block}.kpi b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.panel{padding:16px 18px;min-height:330px;overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px;min-width:640px}
+.col h3{font:600 13px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;margin-bottom:8px}
+.col{background:var(--bg);border-radius:10px;padding:10px;min-height:250px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;font-size:14px}
+.card b{display:block}.card small{color:var(--muted)}.card .amt{font-variant-numeric:tabular-nums;font-weight:600}
+.new{animation:flash 2.2s ease}
+@keyframes flash{0%,35%{box-shadow:0 0 0 3px var(--accent);background:var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.w{background:var(--amber-soft);color:var(--amber)}
+.empty{color:var(--muted);padding:20px 4px}
+</style>
+  <section class="crm" aria-label="Tablero del CRM">
+    <div class="chead"><div><h2>Tablero · Muebles Arce (ejemplo)</h2><small>Lo que ve el dueño en la web</small></div><span class="pill" id="sync">Sincronizado</span></div>
+    <div class="kpis">
+      <div class="kpi"><small>Prospectos del mes</small><b id="k1"></b></div>
+      <div class="kpi"><small>Cotizado</small><b id="k2"></b></div>
+      <div class="kpi"><small>Vendido</small><b id="k3"></b></div>
+      <div class="kpi"><small>Citas esta semana</small><b id="k4"></b></div>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel" id="panel"></div>
+  </section>
+</main>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var money=function(n){return '$'+n.toLocaleString('es-MX')};
+var STAGES=['Nuevo','Contactado','Cotizado','Ganado'];
+var TABS=['Pipeline','Contactos','Cotizaciones','Agenda','Bitácora'];
+var S,tab,step,fresh;
+function seed(){
+  S={deals:[{n:'Taller Rivas',d:'Cocina integral',a:38000,s:'Contactado',v:'Marco'},{n:'Ana Paula Soto',d:'Closet a medida',a:21500,s:'Cotizado',v:'Dani'},{n:'Café Nogal',d:'Barra y repisas',a:54000,s:'Ganado',v:'Marco'},{n:'Jorge Lima',d:'Escritorio',a:0,s:'Nuevo',v:'Dani'}],
+  contacts:[{n:'Taller Rivas',t:'55 4410 2288',o:'Recomendación'},{n:'Ana Paula Soto',t:'55 3021 7745',o:'Facebook'},{n:'Café Nogal',t:'55 8890 1123',o:'Sitio web'},{n:'Jorge Lima',t:'55 2765 9034',o:'WhatsApp'}],
+  quotes:[{f:'C-0041',n:'Ana Paula Soto',a:21500,e:'Enviada'},{f:'C-0040',n:'Café Nogal',a:54000,e:'Aceptada'}],
+  agenda:[{w:'Lun 10:00',n:'Café Nogal',q:'Entrega e instalación'},{w:'Mié 16:30',n:'Taller Rivas',q:'Llamada de seguimiento'}],
+  log:[{h:'09:12',u:'Marco',x:'Movió Taller Rivas a Contactado'}],p:14,c:75500,v:54000};
+  tab='Pipeline';step=0;fresh=null;
+}
+var FLOW=[
+ {me:'Nuevo prospecto: Laura Méndez, 55 1234 5678, le interesa un comedor de 6 sillas, llegó por Instagram',
+  ask:'Voy a registrar este prospecto:',f:[['Nombre','Laura Méndez'],['Teléfono','55 1234 5678'],['Interés','Comedor de 6 sillas'],['Origen','Instagram']],
+  done:'Listo. Laura Méndez quedó en la etapa Nuevo.',go:'Pipeline',
+  run:function(){S.deals.unshift({n:'Laura Méndez',d:'Comedor de 6 sillas',a:0,s:'Nuevo',v:'Dani'});S.contacts.unshift({n:'Laura Méndez',t:'55 1234 5678',o:'Instagram'});S.p++;log('Registró prospecto Laura Méndez')}},
+ {me:'Cotización para Laura: comedor 14,500, 6 sillas a 1,800 y envío 900',
+  ask:'Voy a crear esta cotización:',f:[['Cliente','Laura Méndez'],['Comedor','$14,500'],['6 sillas','$10,800'],['Envío','$900'],['Total','$26,200']],
+  done:'Cotización C-0042 creada por $26,200. ¿Te mando el PDF para reenviarlo?',go:'Cotizaciones',
+  run:function(){var d=deal();d.s='Cotizado';d.a=26200;S.quotes.unshift({f:'C-0042',n:'Laura Méndez',a:26200,e:'Enviada'});S.c+=26200;log('Creó cotización C-0042 por $26,200')}},
+ {me:'Agéndame visita con Laura el martes a las 11 para tomar medidas',
+  ask:'Voy a agendar esta cita:',f:[['Con','Laura Méndez'],['Cuándo','Martes 11:00'],['Motivo','Tomar medidas']],
+  done:'Agendado. Te aviso una hora antes.',go:'Agenda',
+  run:function(){S.agenda.splice(1,0,{w:'Mar 11:00',n:'Laura Méndez',q:'Tomar medidas'});log('Agendó visita con Laura Méndez')}},
+ {me:'Laura aceptó la cotización y dejó anticipo de 10,000',
+  ask:'Voy a registrar esta venta:',f:[['Cliente','Laura Méndez'],['Cotización','C-0042'],['Total','$26,200'],['Anticipo','$10,000'],['Saldo','$16,200']],
+  done:'Venta registrada. Laura Méndez pasó a Ganado. Saldo pendiente: $16,200.',go:'Pipeline',
+  run:function(){deal().s='Ganado';S.quotes[0].e='Aceptada';S.v+=26200;S.c-=26200;log('Registró venta a Laura Méndez por $26,200')}}
+];
+function deal(){return S.deals.filter(function(d){return d.n==='Laura Méndez'})[0]}
+function log(x){var t=new Date();S.log.unshift({h:('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2),u:'Dani (WhatsApp)',x:x})}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function say(who,txt){var m=el('div','msg '+who,txt);$('chat').appendChild(m);$('chat').scrollTop=1e6;return m}
+function chips(){
+  var box=$('chips');box.textContent='';
+  if(step<FLOW.length){var c=el('button','chip',FLOW[step].me);c.type='button';c.onclick=function(){send(FLOW[step])};box.appendChild(c)}
+  else box.appendChild(el('div','empty','Recorrido completo. Reinicia la demo para verlo otra vez.'));
+  var q=el('button','chip alt','¿Qué tengo pendiente esta semana?');q.type='button';q.onclick=ask;box.appendChild(q);
+}
+function send(f){
+  $('chips').textContent='';say('me',f.me);$('sync').textContent='Interpretando mensaje';$('sync').className='pill w';
+  setTimeout(function(){
+    var m=say('bot',f.ask),dl=el('dl');
+    f.f.forEach(function(r){dl.appendChild(el('dt','',r[0]));dl.appendChild(el('dd','',r[1]))});m.appendChild(dl);
+    var a=el('div','acts'),ok=el('button','ok','Sí, registrar'),no=el('button','','Cancelar');ok.type=no.type='button';
+    ok.onclick=function(){ok.disabled=no.disabled=true;f.run();fresh='Laura Méndez';tab=f.go;step++;say('bot',f.done);synced();draw();chips()};
+    no.onclick=function(){ok.disabled=no.disabled=true;say('bot','Cancelado. No guardé nada.');synced();chips()};
+    a.appendChild(ok);a.appendChild(no);m.appendChild(a);$('chat').scrollTop=1e6;$('sync').textContent='Esperando confirmación';
+  },650);
+}
+function ask(){
+  say('me','¿Qué tengo pendiente esta semana?');
+  setTimeout(function(){say('bot','Esta semana tienes '+S.agenda.length+' citas: '+S.agenda.map(function(a){return a.w+' con '+a.n}).join('; ')+'. Cotizaciones sin respuesta: '+S.quotes.filter(function(q){return q.e==='Enviada'}).length+'.')},500);
+}
+function synced(){$('sync').textContent='Sincronizado';$('sync').className='pill'}
+function tbl(heads,rows){var t=el('table'),tr=el('tr');heads.forEach(function(h){tr.appendChild(el('th','',h))});t.appendChild(tr);
+  rows.forEach(function(r){var x=el('tr');if(r.hot)x.className='new';r.c.forEach(function(c){var td=el('td');if(c&&c.pill){td.appendChild(el('span','pill'+(c.w?' w':''),c.pill))}else td.textContent=c;x.appendChild(td)});t.appendChild(x)});return t}
+function draw(){
+  $('k1').textContent=S.p;$('k2').textContent=money(S.c);$('k3').textContent=money(S.v);$('k4').textContent=S.agenda.length;
+  var tb=$('tabs');tb.textContent='';TABS.forEach(function(t){var b=el('button','',t);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',t===tab);b.onclick=function(){tab=t;fresh=null;draw()};tb.appendChild(b)});
+  var p=$('panel');p.textContent='';var hot=function(n){return n===fresh};
+  if(tab==='Pipeline'){var g=el('div','board');STAGES.forEach(function(s){var ds=S.deals.filter(function(d){return d.s===s}),c=el('div','col'),h=el('h3','',s);h.appendChild(el('span','',ds.length));c.appendChild(h);
+    ds.forEach(function(d){var k=el('div','card'+(hot(d.n)?' new':''));k.appendChild(el('b','',d.n));k.appendChild(el('small','',d.d+' · '+d.v));if(d.a)k.appendChild(el('div','amt',money(d.a)));c.appendChild(k)});g.appendChild(c)});p.appendChild(g)}
+  if(tab==='Contactos')p.appendChild(tbl(['Nombre','Teléfono','Origen'],S.contacts.map(function(c){return{hot:hot(c.n),c:[c.n,c.t,c.o]}})));
+  if(tab==='Cotizaciones')p.appendChild(tbl(['Folio','Cliente','Total','Estado'],S.quotes.map(function(q){return{hot:hot(q.n),c:[q.f,q.n,money(q.a),{pill:q.e,w:q.e==='Enviada'}]}})));
+  if(tab==='Agenda')p.appendChild(tbl(['Cuándo','Con','Motivo'],S.agenda.map(function(a){return{hot:hot(a.n),c:[a.w,a.n,a.q]}})));
+  if(tab==='Bitácora')p.appendChild(tbl(['Hora','Quién','Qué hizo'],S.log.map(function(l,i){return{hot:i===0&&fresh,c:[l.h,l.u,l.x]}})));
+}
+function start(){seed();$('chat').textContent='';say('bot','Hola, Dani. Escríbeme prospectos, cotizaciones, ventas o citas y yo los registro.');synced();draw();chips()}
+$('reset').onclick=start;start();
+</script>
+</body>
+</html>
